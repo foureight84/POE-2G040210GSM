@@ -43,8 +43,10 @@ Or from an official MokerLink firmware update `.bin`:
 
 Options:
 - `--ip dhcp` (default) or `--ip 192.168.1.52 --gw 192.168.1.1 --netmask 255.255.255.0`
-- `--password <pass>` (default: `admin`; RTLPlayground uses password-only login)
-- `--budget <watts>` (default: `65`)
+- `--password <pass>` (default: `admin`; 1–20 bytes, no newlines; RTLPlayground uses password-only login)
+- `--budget <watts>` (default: `65`, range `1–255`)
+- `--out <dir>` (default: `./output`)
+- `--work <dir>` (default: `./work`)
 - `--skip-docker-build` to reuse an existing `rtlplayground-dev` Docker image
 
 ## 3. Flash Only the 512 KiB Region
