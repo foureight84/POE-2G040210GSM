@@ -1,0 +1,5 @@
+work/
+output/
+*.bin
+*.dump
+.DS_Store
