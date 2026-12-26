@@ -9,11 +9,21 @@ Tested live on two physical `POE-2G040210GSM` (`2M-PCB49-V1.1`) units:
 - DHCP boot with factory MAC preserved at `0x1FC000`
 - `RTL8238B` PSE image upload at cold boot (`ch_rev = 0x01`, `addr0 = 0x20`, `addr1 = 0x21`, `n_ports = 4`, `budget_w = 65`)
 - Live Class 4 PoE power delivery and telemetry (V / mA / W) + 2.5G RJ45 + 10G SFP+
-- Optional UniFi adoption via [`dragoman` PR #114](https://github.com/wmcparla/dragoman/pull/114)
+- Optional UniFi adoption via [`wmcparla/dragoman`](https://github.com/wmcparla/dragoman) (PR [#114](https://github.com/wmcparla/dragoman/pull/114), merged into `main`)
 
 ## Prerequisites
-- `git`, `docker`, `python3`
-- `flashrom` + **CH341A** USB programmer with **SOIC-8 clip** (for first install and backup)
+- **Hardware:** **CH341A** USB SPI programmer with **SOIC-8 clip** (for initial dump and first flash)
+- **Software:** `flashrom`, `git`, `docker`, `python3`
+  - **macOS (Homebrew):**
+    ```sh
+    brew install flashrom git python3
+    ```
+    *(Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) separately. `flashrom` pulls in `libusb`; run `flashrom` with `sudo` on macOS so it can claim the CH341A USB device.)*
+  - **Debian / Ubuntu:**
+    ```sh
+    sudo apt update && sudo apt install -y flashrom git python3 docker.io
+    ```
+    *(Add your user to the `docker` group or run `build.sh` with appropriate permissions.)*
 
 ## 1. Back Up Your Stock 2 MiB Flash First
 
@@ -55,7 +65,26 @@ Options:
 sudo flashrom -p ch341a_spi -c "W25Q16.V" -l output/rtlp_layout.txt -i fw -w output/flash_2mib.bin
 ```
 
-Using `-l output/rtlp_layout.txt -i fw` erases/writes **only** `0x000000–0x07FFFF` and leaves `0x080000–0x1FFFFF` (including your factory MAC at `0x1FC000` and OEM sector at `0x1FD000`) untouched.
+Using `-l output/rtlp_layout.txt -i fw` erases/writes **only** the first 512 KiB (`0x000000–0x07FFFF`) and leaves `0x080000–0x1FFFFF` untouched.
+
+### Flash Layout (`W25Q16JVSIQ`, 2 MiB)
+
+| Address Range | Action | Contents |
+|---|---|---|
+| `0x000000–0x07FFFF` | **Write (`fw`)** | RTLPlayground firmware (512 KiB, incl. PSE image & config) |
+| `0x080000–0x1FFFFF` | **Preserve** | Untouched by `-i fw` |
+| `0x1FC000` | **Preserve** | Factory MAC address (6 bytes) |
+| `0x1FD000` | **Preserve** | OEM model string + stock fallback IP (`192.168.2.1`) |
+| `0x1FE000` | **Preserve** | Stock saved config sector (`#y#y`) |
+
+`output/rtlp_layout.txt` (generated automatically by `build.sh`):
+
+```text
+0x000000:0x07ffff fw
+0x080000:0x1fffff preserve
+```
+
+> **Important:** Do **not** omit `-l output/rtlp_layout.txt -i fw` when flashing RTLPlayground. A full-chip write without the layout flags risks overwriting your factory MAC and OEM sectors (`0x1FC000–0x1FDFFF`).
 
 Future RTLPlayground updates can be installed directly through the RTLPlayground web UI.
 
@@ -66,7 +95,7 @@ sudo flashrom -p ch341a_spi -c "W25Q16.V" -w stock_dump1.bin
 
 ## Optional: UniFi Management (`dragoman`)
 
-A sample Docker Compose setup is included in [`dragoman/`](dragoman/) to adopt switches running this firmware into a UniFi Network controller (including Cloud Gateways like UCG-Fiber) using [`wmcparla/dragoman` PR #114](https://github.com/wmcparla/dragoman/pull/114). It starts in safe dry-run mode (`RTLP_APPLY=0`).
+A sample Docker Compose setup is included in [`dragoman/`](dragoman/) to adopt switches running this firmware into a UniFi Network controller (including Cloud Gateways like UCG-Fiber) using [`wmcparla/dragoman`](https://github.com/wmcparla/dragoman) (PR [#114](https://github.com/wmcparla/dragoman/pull/114), merged into `main`). It starts in safe dry-run mode (`RTLP_APPLY=0`).
 
 *(Note: changes sent with `RTLP_APPLY=1` apply in RAM on the switch — save in the RTLPlayground web UI to persist across reboots.)*
 
