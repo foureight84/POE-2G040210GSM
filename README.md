@@ -64,6 +64,12 @@ Future RTLPlayground updates can be installed directly through the RTLPlayground
 sudo flashrom -p ch341a_spi -c "W25Q16.V" -w stock_dump1.bin
 ```
 
+## Optional: UniFi Management (`dragoman`)
+
+A sample Docker Compose setup is included in [`dragoman/`](dragoman/) to adopt switches running this firmware into a UniFi Network controller (including Cloud Gateways like UCG-Fiber) using [`wmcparla/dragoman` PR #114](https://github.com/wmcparla/dragoman/pull/114). It starts in safe dry-run mode (`RTLP_APPLY=0`).
+
+*(Note: changes sent with `RTLP_APPLY=1` apply in RAM on the switch — save in the RTLPlayground web UI to persist across reboots.)*
+
 ## Upstream Credits
 - [`RTLPlayground/firmware` PR #747](https://github.com/RTLPlayground/firmware/pull/747) — `2M-PCB49-V1.1` board support
 - [`RTLPlayground/firmware` PR #1116](https://github.com/RTLPlayground/firmware/pull/1116) — `RTL8238B/C` PoE driver and `extract_pse_image.py`
